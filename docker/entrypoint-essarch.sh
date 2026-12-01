@@ -2,6 +2,11 @@
 
 set -e
 
+# Dynamically locate ESSArch Search installation
+export ESSARCH_SEARCH=$(python -c "import essarch_search, os; print(os.path.dirname(essarch_search.__file__))")
+
+echo "ESSARCH_SEARCH = $ESSARCH_SEARCH"
+
 if hostname -f > /dev/null 2>&1; then
     FQDN="`hostname -f`"
 else
@@ -52,6 +57,31 @@ if [ ! -f $ESSARCH_DIR/config/httpd.conf ]; then
         mkdir -p $ESSARCH_DIR/config/certs
         cd $ESSARCH_DIR/config/certs; openssl req -x509 -sha256 -days 3652 -newkey rsa:2048 -subj "/C=SE/ST=Stockholm/O=ES Solutions AB/CN=${ServerName_essarch}" -keyout server_essarch.key -out server_essarch.crt -nodes
     fi
+fi
+
+if [ ! -f $ESSARCH_DIR/config/httpd-essarch-search.conf ]; then
+    echo "Configure apache http for ESSArch Search"
+    mkdir -p $ESSARCH_DIR/data/essarch_search
+    mkdir -p $ESSARCH_DIR/config/essarch_search
+    mkdir -p $ESSARCH_DIR/log/essarch_search
+    essarch-search install -q
+    bash <<EOF
+cat > "$ESSARCH_DIR/config/essarch_search/config.json" <<'JSON'
+{
+    "global": {
+        "base": {
+            "title": "ESSArch Search",
+            "search_multiple_indexes": false
+        }
+    },
+    "indexes": []
+}
+JSON
+EOF
+    cp /code/docker/templates/config/httpd-essarch-search.conf $ESSARCH_DIR/config/httpd-essarch-search.conf
+else
+    echo "Try to apply updates to database for ESSArch Search"
+    essarch-search upgrade --no-dry-run -y
 fi
 
 if [ ! -f $ESSARCH_DIR/config/certs/saml2_essarch.crt ]; then
