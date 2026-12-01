@@ -14,7 +14,7 @@ RUN rm -rf ./node_modules
 
 
 ############## BASE-SLIM ##############
-FROM python:3.14-slim-bookworm as base-slim
+FROM python:3.14-slim-bookworm AS base-slim
 
 RUN groupadd "arch" -g 1001 && \
     useradd "arch" -u 1001 -g "arch" -G sudo,tape -m -s /bin/bash && \
@@ -47,7 +47,7 @@ RUN echo "arch    ALL=(ALL:ALL) NOPASSWD:ALL" >> /etc/sudoers
 
 
 ############## BUILD-DOCS ##############
-FROM base-slim as build-docs
+FROM base-slim AS build-docs
 WORKDIR /code/ESSArch_Core/docs
 
 # Add source
@@ -72,7 +72,7 @@ RUN for lang in "en" "sv"; do make html LANGUAGE="$lang"; done
 
 
 ############## BUILD-SDIST ##############
-FROM base-slim as build-sdist
+FROM base-slim AS build-sdist
 WORKDIR /code
 
 # Add source
@@ -90,12 +90,12 @@ RUN python setup.py sdist
 
 
 ############## BASE ##############
-FROM base-slim as base
+FROM base-slim AS base
 WORKDIR /code
 
 ENV ESSARCH_DIR=/ESSArch
-ENV PYTHONUNBUFFERED 1
-ENV DJANGO_SETTINGS_MODULE ESSArch_Core.config.settings
+ENV PYTHONUNBUFFERED=1
+ENV DJANGO_SETTINGS_MODULE=ESSArch_Core.config.settings
 ENV PYTHONPATH=/ESSArch/config
 ENV LANG=en_US.UTF-8
 ENV TZ="Europe/Stockholm"
@@ -126,7 +126,7 @@ RUN pip install --no-cache-dir datasette
 
 
 ############## PROD ##############
-FROM base as prod
+FROM base AS prod
 EXPOSE 8443 8080
 
 ARG ESSARCH_DIR=./
@@ -169,6 +169,9 @@ ADD docker ./docker
 
 RUN pip install --no-cache-dir --upgrade `ls -t dist/essarch-*.tar.gz | head -n1`[apache,libreoffice_file_conversion,mysql,saml2,ldap]
 
+# ESSArch Search
+RUN pip install --no-cache-dir --extra-index-url="https://files.essarch.org/pypi" essarch-search
+
 RUN mkdir -p ./config
 RUN mkdir -p ./log
 RUN essarch settings generate --debug --overwrite -p ./config/local_essarch_settings.py
@@ -191,7 +194,7 @@ USER arch
 
 
 ############## DEV ##############
-FROM base as dev
+FROM base AS dev
 EXPOSE 8000
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
