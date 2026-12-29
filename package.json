@@ -116,7 +116,7 @@
     "terser-webpack-plugin": "^5.2.4",
     "ts-loader": "^9.2.6",
     "typescript": "^5.3.3",
-    "ua-parser-js": "^1.0.2",
+    "ua-parser-js": "^1.0.42",
     "ui-select": "~0.19.6",
     "utf-8-validate": "^6.0.3",
     "util": "^0.12.4",
